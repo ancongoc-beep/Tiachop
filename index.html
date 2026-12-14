@@ -281,7 +281,7 @@ const chunks=t=>String(t).replace(/\s+/g,' ').split(/(?<=[.!?…])\s+/).map(x=>x
 /* tách tiếng Anh nằm trong câu tiếng Việt để đọc bằng giọng Anh */
 let EN_SET=null;const EN_FN='am is are the this that it my your what how you he she we they like have has can see good morning night hello goodbye bye thank thanks stand sit up down open close book name fine sorry yes please'.split(' ');
 function enSet(){if(!EN_SET){EN_SET=new Set(EN_FN);try{VOC.forEach(v=>EN_SET.add(v[1]));NUMEN.forEach(w=>EN_SET.add(w));COL.forEach(c=>EN_SET.add(c[1]));ENS.forEach(x=>x.forEach(w=>EN_SET.add(w.toLowerCase().replace(/[^a-z']/g,''))))}catch(e){}}return EN_SET}
-const enMode=()=>{try{return view==='quiz'&&Q&&['ta','on'].includes(tById(Q.tid).s)}catch(e){return false}};
+const enMode=()=>{try{return(view==='quiz'&&Q&&['ta','on'].includes(tById(Q.tid).s))||(view==='learn'&&LN&&['ta','on'].includes(tById(LN.tid).s))}catch(e){return false}};
 function splitLang(t,force){if(!force&&!enMode())return[[t,'vi-VN']];const out=[];let last=0;const re=/(?<!\p{L})[A-Za-z][A-Za-z'’]*(?!\p{L})(?:[ ,]+(?<!\p{L})[A-Za-z][A-Za-z'’]*(?!\p{L}))*[.!?]?/gu;let m;const set=enSet(),em=force||enMode();
  while((m=re.exec(t))){const run=m[0],ws=run.toLowerCase().split(/[^a-z']+/).filter(Boolean);
   const isE=ws.some(w=>w.length>1&&set.has(w))||(em&&ws.length===1&&ws[0].length===1&&/[“"]\s*$/.test(t.slice(0,m.index)));
@@ -291,7 +291,7 @@ function splitLang(t,force){if(!force&&!enMode())return[[t,'vi-VN']];const out=[
 let AC=null;const getAC=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
 /* ===== Giọng tiếng Anh AI tự nhiên (Kokoro, chạy ngay trên máy; tải mô hình 1 lần rồi dùng offline) ===== */
 const NV={st:'off',tts:null,db:null,mem:new Map(),cur:null,msg:'',busy:false};
-const nvKey=t=>String(t).toLowerCase().replace(/[“”"]/g,'').replace(/[.!?…]+$/,'').replace(/\s+/g,' ').trim();
+const nvKey=t=>String(t).replace(/[’‘]/g,"'").toLowerCase().replace(/[“”"]/g,'').replace(/[.!?…]+$/,'').replace(/\s+/g,' ').trim();
 function idb(){return new Promise((res,rej)=>{if(NV.db)return res(NV.db);try{const r=indexedDB.open('tiachop-voice',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>{NV.db=r.result;res(NV.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function clipGet(k){if(NV.mem.has(k))return NV.mem.get(k);try{const db=await idb();return await new Promise(r=>{const q=db.transaction('clips').objectStore('clips').get(k);q.onsuccess=()=>{if(q.result)NV.mem.set(k,q.result);r(q.result||null)};q.onerror=()=>r(null)})}catch(e){return null}}
 async function clipPut(k,c){NV.mem.set(k,c);try{const db=await idb();db.transaction('clips','readwrite').objectStore('clips').put(c,k)}catch(e){}}
@@ -306,11 +306,18 @@ let SQ=0;function stopSpeak(){SQ++;try{speechSynthesis.cancel()}catch(e){}try{NV
 function ttsOne(x,r){return new Promise(res=>{const lang=x[1],p=lang.slice(0,2),rate=r*(p==='en'?.82:1);const est=Math.max(900,x[0].length*(p==='en'?95:75)/rate)+700;
  if(window.AndroidTTS){try{AndroidTTS.say(x[0],lang,rate,true)}catch(e){}return setTimeout(res,est)}
  if(!('speechSynthesis'in window))return res();const u=new SpeechSynthesisUtterance(x[0]);u.lang=lang;const v=pickVoice(lang);if(v)u.voice=v;u.rate=rate;u.pitch=p==='en'?1:1.08;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,est*1.6);speechSynthesis.speak(u)})}
+function speakFlat(parts){parts=(parts||[]).filter(x=>x&&x[0]&&String(x[0]).trim());const flat=[];parts.forEach(x=>chunks(x[0]).forEach(c=>{const L_=x[1]||'vi-VN';if(L_.startsWith('vi'))splitLang(c).forEach(y=>flat.push(y));else flat.push([c,L_])}));
+ const out=[];flat.forEach(x=>{if(x[1].startsWith('en')){const t=x[0].replace(/[“”"]/g,'').trim();const bits=t.split(/,\s*/);if(bits.length>1&&bits.every(b=>b.split(' ').length<=3))bits.forEach(b=>out.push([b,'en-US']));else out.push([t,'en-US'])}else out.push(x)});return out.filter(x=>x[0].replace(/[\s“”"(),.:=-]/g,''))}
+/* ===== Gói âm thanh tiếng Anh tạo sẵn (giọng AI bản xứ, đóng gói cùng app) ===== */
+const AP={idx:null,buf:null,dec:new Map(),st:'off'};
+function apLoad(){if(AP.st!=='off')return;AP.st='loading';const get=(u,type)=>new Promise((res,rej)=>{fetch(u).then(r=>{if(!r.ok)throw 0;return type==='json'?r.json():r.arrayBuffer()}).then(res).catch(()=>{try{const x=new XMLHttpRequest();x.open('GET',u);x.responseType=type==='json'?'json':'arraybuffer';x.onload=()=>x.response?res(x.response):rej();x.onerror=rej;x.send()}catch(e){rej(e)}})});
+ get('audio/en-index.json','json').then(ix=>{AP.idx=ix;return get('audio/en-pack.mp3','buf')}).then(b=>{AP.buf=b;AP.st='ready'}).catch(()=>{AP.st='none'})}
+async function apClip(k){if(!AP.idx||!AP.buf)return null;const e=AP.idx[k];if(!e)return null;if(AP.dec.has(k))return AP.dec.get(k);try{const ac=getAC();const ab=await new Promise((res,rej)=>{const p_=ac.decodeAudioData(AP.buf.slice(e[0],e[0]+e[1]),res,rej);if(p_&&p_.then)p_.then(res,rej)});AP.dec.set(k,ab);return ab}catch(e){return null}}
+function playBuf(b,slow){return new Promise(res=>{try{const ac=getAC();const s_=ac.createBufferSource();s_.buffer=b;if(slow)s_.playbackRate.value=.8;s_.connect(ac.destination);s_.onended=()=>res();NV.cur=s_;s_.start();setTimeout(res,b.duration*1000/(slow?.8:1)+400)}catch(e){res()}})}
 async function speakSeq(parts,rOver){const my=++SQ;try{speechSynthesis.cancel()}catch(e){}try{NV.cur&&NV.cur.stop()}catch(e){}
  parts=(parts||[]).filter(x=>x&&x[0]&&String(x[0]).trim());if(!parts.length)return;const r=rOver||RATE[(S&&S.set.rate)||2];
- const flat=[];parts.forEach(x=>chunks(x[0]).forEach(c=>{const L_=x[1]||'vi-VN';if(L_.startsWith('vi'))splitLang(c).forEach(y=>flat.push(y));else flat.push([c,L_])}));
- const out=[];flat.forEach(x=>{if(x[1].startsWith('en')){const t=x[0].replace(/[“”"]/g,'').trim();const bits=t.split(/,\s*/);if(bits.length>1&&bits.every(b=>b.split(' ').length<=3))bits.forEach(b=>out.push([b,'en-US']));else out.push([t,'en-US'])}else out.push(x)});
- spkUI(true);for(const x of out){if(my!==SQ)return;if(x[1].startsWith('en')&&S.set.nv!==false){let c=await clipGet(nvKey(x[0]));if(!c&&NV.st==='ready'&&!NV.busy){try{c=await nvMake(x[0])}catch(e){}}if(my!==SQ)return;if(c){await playClip(c,!!rOver);continue}}
+ const out=speakFlat(parts);
+ spkUI(true);for(const x of out){if(my!==SQ)return;if(x[1].startsWith('en')){const pb=await apClip(nvKey(x[0]));if(my!==SQ)return;if(pb){await playBuf(pb,!!rOver);continue}}if(x[1].startsWith('en')&&S.set.nv!==false){let c=await clipGet(nvKey(x[0]));if(!c&&NV.st==='ready'&&!NV.busy){try{c=await nvMake(x[0])}catch(e){}}if(my!==SQ)return;if(c){await playClip(c,!!rOver);continue}}
   await ttsOne(x,r)}if(my===SQ)spkUI(false)}
 /* danh sách mọi câu/từ tiếng Anh trong app để tạo sẵn âm thanh */
 function enCorpus(){const L=new Set();const add=t=>{if(t)L.add(nvKey(t))};try{VOC.forEach(v=>add(v[1]));NUMEN.slice(1).forEach(add);NUM20.forEach(add);COL.forEach(c=>add(c[1]));SIGHT.concat(SIGHT2).forEach(add);VERB.forEach(v=>{add(v[1]);add('I can '+v[1])});Object.values(RHY).flat().forEach(w=>{add(w);add(`Which word rhymes with ${w}?`)});PREP.forEach(p=>add("It's "+p[1]));CHAO.forEach(c=>{add(c[1]);c[2].forEach(add)});ENS.forEach(x=>add(x.join(' ')));['What is this?','How many?','What colour is it?','Where is the ball?','I can','Hello','Goodbye','Thank you','Apple. What is this?'].forEach(add);'abcdefghijklmnopqrstuvwxyz'.split('').forEach(add)}catch(e){}try{Object.values(ON_FLASH).flat().forEach(c=>add(c.w));SCB.forEach(x=>add(x[0].replace('___',x[1])));SAFE.forEach(x=>add(x[0]));LIV.forEach(l=>{add(l[0]);add(`Is a ${l[0]} a living thing or a non-living thing?`)});CARE.forEach(c=>add('I '+c[0]));['safe','not safe','living thing','non-living thing','Group A','Group B','the same','What is it?','What colour is it?','Which group has more?','Which group has fewer?','What should I do to care for my body?','his','her','my','your','This is','These are','He','She'].forEach(add)}catch(e){}return[...L]}
@@ -978,7 +985,7 @@ function rHome(){const k=kid();if(!k)return go('who');const d=day(k),m=Math.floo
  app.innerHTML=`<header class="top"><div class="topin"><div class="hi">${owl(96,'happy')}<div><h1>Chào ${esc(k.name)}!</h1><p>Hôm nay con đã học ${m}/${k.goal} phút · ${d.q} câu</p></div></div><div class="chips"><span class="chip" title="Mục tiêu hôm nay" style="padding:4px 14px 4px 4px">${ring(m/k.goal)}${m>=k.goal?"Đạt mục tiêu!":"Mục tiêu "+k.goal+" phút"}</span><span class="chip">🔥 ${streak(k)} ngày</span><span class="chip">⚡ ${bolts(k)}</span><button class="chip" data-act="who" aria-label="Đổi bé">${esc(k.av)} Đổi</button><button class="chip" data-act="parGate">🔒 Phụ huynh</button></div></div></header>
 <main class="wrap"><div class="big4"><button class="bigb main" data-act="mix"><span class="ic">▶</span><span><b>Chạy đua hôm nay</b><small>10 chặng trộn cả 3 môn, ưu tiên phần con còn yếu</small></span></button><button class="bigb" data-act="speed"><span class="ic" style="background:var(--blu)">60</span><span><b>Đua tốc độ 60 giây</b><small>Tính nhẩm siêu tốc · kỷ lục ${k.best}</small></span></button><button class="bigb" data-act="review"><span class="ic" style="background:var(--tea)">↺</span><span><b>Ôn câu sai</b><small>${k.rev.length?k.rev.length+' câu đang chờ ôn':'Chưa có câu sai nào'}</small></span></button><button class="bigb" data-act="shop"><span class="ic" style="background:#7b2cbf">🏎️</span><span><b>Garage Tia Chớp</b><small>Đổi ⚡ lấy mũ, kính, áo choàng…</small></span></button><button class="bigb" data-act="sheet"><span class="ic" style="background:#8a6d1f">A4</span><span><b>Phiếu bài tập</b><small>Tạo phiếu in, có đáp án</small></span></button></div>
 ${m>=k.goal&&!d.chest?`<button class="chest" data-act="chest"><span>🎁</span><span><b>Con đã đạt mục tiêu hôm nay!</b><small>Chạm để mở rương quà</small></span></button>`:''}
-${subj==='ta'?`<div class="nvcard"><span style="font-size:30px">🎧</span><span style="flex:1"><b>Giọng tiếng Anh tự nhiên (AI)</b><small id="nvhome">${NV.msg||(S.set.nv?'Đã bật. Lần đầu dùng sẽ tải mô hình giọng nói.':'Đọc tiếng Anh như người bản xứ. Tải 1 lần (khoảng 90 MB, nên dùng Wi-Fi), sau đó dùng offline.')}</small></span><button class="btn" data-act="nvGet" style="font-size:16px;min-height:46px">${NV.busy?'Đang tải…':'Tải giọng AI'}</button></div>`:''}
+${subj==='ta'&&AP.st!=='ready'?`<div class="nvcard"><span style="font-size:30px">🎧</span><span style="flex:1"><b>Giọng tiếng Anh tự nhiên (AI)</b><small id="nvhome">${NV.msg||(S.set.nv?'Đã bật. Lần đầu dùng sẽ tải mô hình giọng nói.':'Đọc tiếng Anh như người bản xứ. Tải 1 lần (khoảng 90 MB, nên dùng Wi-Fi), sau đó dùng offline.')}</small></span><button class="btn" data-act="nvGet" style="font-size:16px;min-height:46px">${NV.busy?'Đang tải…':'Tải giọng AI'}</button></div>`:''}
 <div class="tabs" role="tablist">${Object.entries(SUBJ).map(([id,s])=>`<button class="tab" role="tab" data-act="subj" data-v="${id}" aria-selected="${subj===id}" style="${subj===id?'background:'+s.c:''}">${s.z}</button>`).join('')}</div>
 ${subj==='on'?onPanel(k,card):tiers.map(ti=>{const ts_=T.filter(t=>t.s===subj&&t.tier===ti);if(!ts_.length)return'';return`<h2 class="sec">${TIER[ti]}<small>${ti==='cb'?'Bám sát sách lớp 1, mỗi chủ đề có 3 mức':ti==='nc'?'Toán tư duy, ôn thi Violympic, Trạng Nguyên nhí':un?'Đã mở khóa – chuẩn bị lên lớp 2':'Mở khóa khi đạt 100 ⚡ hoặc phụ huynh mở'}</small></h2><div class="grid">${ts_.map(card).join('')}</div>`}).join('')}</main>`}
 
@@ -1015,7 +1022,7 @@ function sayParts(q){const P=[];const en=q.lang==='en-US';
  const psg=(q.vis||'').match(/<div class="psg">([\s\S]*?)<\/div>/);if(psg)P.push([toSay(psg[1]),'vi-VN']);
  if(q.listen){P.push([q.listenMsg||'Con hãy nghe và chọn hình đúng.','vi-VN']);P.push([q.say,'en-US']);P.push([q.say,'en-US']);return P}
  if(q.pre)P.push([toSay(q.pre),'vi-VN']);
- if(en){if(!/^[\x00-\x7F]*$/.test(q.prompt.replace('_','')))P.push([toSay(q.prompt),'vi-VN']);else if(q.prompt.indexOf('_')<0&&!(q.say||'').includes(q.prompt))P.push([q.prompt,'en-US']);if(q.say)P.push([q.say,'en-US'])}
+ if(en){if(!/^[\x00-\x7F]*$/.test(q.prompt.replace('_','')))P.push([toSay(q.prompt),'vi-VN']);else if(q.prompt.indexOf('_')<0&&!q.say)P.push([q.prompt,'en-US']);if(q.say)P.push([q.say,'en-US'])}
  else{P.push([toSay(q.prompt),'vi-VN']);if(q.say&&!q.prompt.includes(q.say))P.push([q.say,'vi-VN'])}
  if(q.eq)P.push([toSay(q.eq),'vi-VN']);if(q.eq2)P.push([q.eq2.map(toSay).join('. '),'vi-VN']);
  if(q.type==='ord'&&q.lang!=='en-US'&&q.sep!=='')P.push(['Các thẻ là: '+((Q&&Q.q===q&&Q.tiles)||q.tiles).join(', '),'vi-VN']);
@@ -1207,6 +1214,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gin')
 
 
 /* khởi động */
+apLoad();try{window.__tc={apClip,AP,nvKey}}catch(e){}
 load();
 if(S.cur&&kid())go('home');else go('who');
 try{if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
