@@ -562,7 +562,156 @@ ENS.push(['I','have','two','eyes'],['I','can','ride','a','bike'],['My','name','i
 const ORDER=['dem','sosanh','tach','muoi','cong10','tru10','tiaso','demcach','tinhnham','so100','cong100','thutu','hinh','dodai','dongho','bieudo','loivan','quyluat','otrong','sosanhpt','lammuoi','chanle','chiadeu','dongho2','demhinh','sochuso','canbang','logic','loinc','congnho','trunho','nhan25','tien','chucai','amdau','van','dau','ghep','demtieng','dientu','sapxep','dochieu','timvan','chinhta','trainghia','tuloai','daucau','thanhngu','caudo','en_nhin','en_nghe','en_chu','en_so','en_chao','en_verb','en_sight','en_danh','en_nghia','en_rhyme','en_prep','en_so20','en_cau'];
 T.sort((a,b)=>{const i=ORDER.indexOf(a.id),j=ORDER.indexOf(b.id);return(i<0?999:i)-(j<0?999:j)});
 
-const SUBJ={toan:{n:'Toán',z:'🏎️ Toán – Đường đua Số',c:'var(--tom)'},tv:{n:'Tiếng Việt',z:'🌳 Tiếng Việt – Rừng Chữ',c:'var(--tea)'},ta:{n:'Tiếng Anh',z:'🏙️ Tiếng Anh – Phố ABC',c:'var(--blu)'}};
+NAMES['🍪']='cái bánh quy';
+/* ================== MỞ RỘNG v5: nâng cao + quốc tế ==================
+   Toán: sơ đồ đoạn thẳng (Singapore bar model), khối lập phương & xúc xắc (dạng thi Math Kangaroo), nhóm bằng nhau (tiền phép nhân).
+   Khám phá: theo Tự nhiên – Xã hội lớp 1 (CT 2018), khoa học lớp 1 của Mỹ (NGSS) và Anh (vật liệu, mùa, cơ thể). Mọi câu hỏi tự soạn. */
+
+/* ---------- hình vẽ ---------- */
+const barSVG=(rows,max)=>{const W=250;let y=10,h='';rows.forEach(r=>{let x=70;h+=`<text x="0" y="${y+24}" font-size="15">${esc(r.n)}</text>`;r.p.forEach(seg=>{const w=Math.max(18,seg.v/max*W);h+=`<rect x="${x}" y="${y}" width="${w}" height="34" rx="4" fill="${seg.c||'#ffd23f'}" stroke="#1d1a2b" stroke-width="2.5"/><text x="${x+w/2}" y="${y+23}" font-size="16" text-anchor="middle" font-weight="800" fill="#1d1a2b">${seg.l}</text>`;x+=w});if(r.t)h+=`<path d="M70 ${y+42} h${x-70}" stroke="#1d6f8c" stroke-width="2"/><text x="${(70+x)/2}" y="${y+60}" font-size="15" text-anchor="middle" fill="#1d6f8c" font-weight="800">${r.t}</text>`;y+=r.t?70:48});return`<svg class="fig" viewBox="0 0 340 ${y}" style="width:min(100%,440px);color:var(--ink)"><g fill="currentColor">${h}</g></svg>`};
+const cubes=hs=>{const s=26,dx=s*.5,dy=s*.35;let g='';const W=hs.length*s+dx+20,H=Math.max(...hs)*s+dy+20;hs.forEach((h,i)=>{for(let j=0;j<h;j++){const x=10+i*s,y=H-10-(j+1)*s;g+=`<g stroke="#1d1a2b" stroke-width="2" stroke-linejoin="round"><path d="M${x} ${y}h${s}v${s}h${-s}z" fill="#ff9a1f"/><path d="M${x} ${y}l${dx} ${-dy}h${s}l${-dx} ${dy}z" fill="#ffd23f"/><path d="M${x+s} ${y}l${dx} ${-dy}v${s}l${-dx} ${dy}z" fill="#c96a00"/></g>`}});return`<svg class="fig" viewBox="0 -${dy} ${W} ${H+dy}" style="width:min(100%,${W*2.2}px)">${g}</svg>`};
+const DOTS={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[3,1],[1,3],[3,3]],5:[[1,1],[3,1],[2,2],[1,3],[3,3]],6:[[1,1],[3,1],[1,2],[3,2],[1,3],[3,3]]};
+const dieSVG=n=>`<svg viewBox="0 0 80 80" width="74" height="74"><rect x="4" y="4" width="72" height="72" rx="14" fill="#fff" stroke="#1d1a2b" stroke-width="4"/>${DOTS[n].map(([a,b])=>`<circle cx="${a*20}" cy="${b*20}" r="7" fill="#1d1a2b"/>`).join('')}</svg>`;
+const groupsVis=(e,g,n)=>`<div class="objs row" style="gap:10px;font-size:30px">${Array.from({length:g},()=>`<span class="grp" style="border-radius:50%;padding:10px 12px">${e.repeat(n)}</span>`).join('')}</div>`;
+
+/* ================= TOÁN nâng cao ================= */
+top('sodo','toan','nc','Sơ đồ đoạn thẳng (Singapore)','▭▭',L=>{const t=pick(L===1?['pw']:L===2?['pw','more','less']:['pw','more','less','diff']);
+ if(t==='pw'){const a=R(4,9),b=R(3,9),W=a+b;return NUM({prompt:`Có ${W} bông hoa, trong đó ${a} bông màu đỏ, còn lại là màu vàng. Có mấy bông hoa vàng?`,vis:barSVG([{n:'',p:[{v:a,l:a},{v:b,l:'?',c:'#bfe9e2'}],t:`${W} bông`}],W),ans:b,unit:'bông',hint:['Cả đoạn dài là tổng số hoa. Một phần đã biết, tìm phần còn lại.',`Lấy tổng trừ phần đã biết: ${W} − ${a}.`],why:['Sơ đồ: cả đoạn là '+W+', phần đỏ là '+a+'.',`Phần vàng = ${W} − ${a} = ${b}.`],ex:`${b} bông`})}
+ if(t==='more'){const a=R(4,9),d=R(2,6);return NUM({prompt:`Lan có ${a} nhãn vở. Mai có nhiều hơn Lan ${d} nhãn vở. Mai có mấy nhãn vở?`,vis:barSVG([{n:'Lan',p:[{v:a,l:a}]},{n:'Mai',p:[{v:a,l:a},{v:d,l:'+'+d,c:'#ffb3c1'}]}],a+d),ans:a+d,unit:'nhãn vở',hint:['Đoạn của Mai dài bằng đoạn của Lan, rồi thêm một đoạn nữa.',`${a} + ${d} = ?`],why:['Mai = phần bằng Lan + phần nhiều hơn.',`${a} + ${d} = ${a+d}.`],ex:`${a+d} nhãn vở`})}
+ if(t==='less'){const a=R(9,16),d=R(2,6);return NUM({prompt:`Hùng có ${a} viên bi. Nam có ít hơn Hùng ${d} viên bi. Nam có mấy viên bi?`,vis:barSVG([{n:'Hùng',p:[{v:a-d,l:'?'},{v:d,l:d,c:'#ffb3c1'}]},{n:'Nam',p:[{v:a-d,l:'?',c:'#bfe9e2'}]}],a),ans:a-d,unit:'viên bi',hint:['Đoạn của Nam ngắn hơn đoạn của Hùng.',`${a} − ${d} = ?`],why:['Nam ít hơn Hùng '+d+' viên, nên bớt đi '+d+'.',`${a} − ${d} = ${a-d}.`],ex:`${a-d} viên bi`})}
+ const a=R(5,9),b=a+R(2,7);return NUM({prompt:`Cây cam có ${a} quả, cây quýt có ${b} quả. Cây quýt nhiều hơn cây cam mấy quả?`,vis:barSVG([{n:'Cam',p:[{v:a,l:a}]},{n:'Quýt',p:[{v:a,l:a},{v:b-a,l:'?',c:'#ffb3c1'}]}],b),ans:b-a,unit:'quả',hint:['Phần thò ra của đoạn dài hơn chính là phần “nhiều hơn”.',`${b} − ${a} = ?`],why:['Phần nhiều hơn = số lớn − số bé.',`${b} − ${a} = ${b-a}.`],ex:`${b-a} quả`})},'Vẽ hai thanh giấy dài ngắn để bé “nhìn thấy” bài toán (phương pháp Singapore).');
+top('khoi','toan','nc','Đếm khối lập phương','🧊',L=>{const n=L===1?R(2,3):L===2?R(3,4):R(3,5);const hs=Array.from({length:n},()=>R(1,L===1?2:3));const sum=hs.reduce((a,b)=>a+b,0);
+ if(L===3&&Math.random()<.5){const mx=Math.max(...hs),need=hs.reduce((a,h)=>a+mx-h,0);if(need>0)return NUM({prompt:'Cần thêm ít nhất mấy khối để các cột cao bằng nhau (bằng cột cao nhất)?',vis:cubes(hs),ans:need,hint:[`Cột cao nhất có ${mx} khối.`,'Mỗi cột thiếu bao nhiêu khối? Cộng lại.'],why:[hs.map((h,i)=>`Cột ${i+1} thiếu ${mx-h}`).join(', ')+'.',`Tổng: ${need} khối.`],ex:`${need} khối`})}
+ return NUM({prompt:'Có bao nhiêu khối lập phương?',vis:cubes(hs),ans:sum,hint:['Đếm từng cột, từ trái sang phải.',`Các cột có: ${hs.slice(0,-1).join(', ')}, …`],why:[hs.map((h,i)=>`Cột ${i+1}: ${h}`).join(', ')+'.',`${hs.join(' + ')} = ${sum}.`],ex:`${sum} khối`})},'Xếp hình bằng khối gỗ, hỏi bé có bao nhiêu khối.');
+top('xucxac','toan','nc','Xúc xắc và tính nhẩm','⚄',L=>{if(L===3&&Math.random()<.5){const a=R(1,6);return NUM({prompt:`Trên một con xúc xắc, hai mặt đối diện luôn có tổng là 7. Mặt đối diện với mặt ${a} chấm có mấy chấm?`,vis:dieSVG(a),ans:7-a,hint:['Tổng hai mặt đối diện là 7.',`${a} + ? = 7`],why:[`${a} + ${7-a} = 7.`,'Vậy mặt đối diện có '+(7-a)+' chấm.'],ex:`${7-a} chấm`})}
+ const ds=Array.from({length:L===1?2:3},()=>R(1,6)),s=ds.reduce((a,b)=>a+b,0);return NUM({prompt:'Tổng số chấm trên các con xúc xắc là bao nhiêu?',vis:`<div class="pic">${ds.map(dieSVG).join('')}</div>`,ans:s,hint:['Nhận ra số chấm của từng con mà không cần đếm lẻ từng chấm.',`Các con xúc xắc: ${ds.join(', ')}.`],why:[`${ds.join(' + ')} = ${s}.`],ex:`${s}`})},'Chơi cờ cá ngựa: bé tự cộng số chấm xúc xắc.');
+top('nhomdeu','toan','nc','Nhóm bằng nhau (làm quen phép nhân)','×?',L=>{const E=pick(['🍪','🍓','🎈','⭐']);if(L===3&&Math.random()<.5){const g=pick([2,3,4]),n=R(2,4);return NUM({prompt:`Có ${g*n} ${NAMES[E]||'đồ vật'} chia đều cho ${g} bạn. Mỗi bạn được mấy?`,vis:`<div class="objs row" style="font-size:32px">${E.repeat(g*n)}</div>`,ans:n,hint:[`Chia lần lượt mỗi bạn 1 cái, đến khi hết.`,`${g} nhóm bằng nhau, tổng ${g*n}.`],why:[`Chia đều ${g*n} cho ${g} bạn: mỗi lượt phát ${g} cái.`,`Phát được ${n} lượt nên mỗi bạn có ${n}.`],ex:`${n}`})}
+ const g=R(2,L===1?3:5),n=R(2,L===1?3:5);return NUM({prompt:`Có ${g} nhóm, mỗi nhóm có ${n} ${NAMES[E]||'đồ vật'}. Có tất cả bao nhiêu?`,vis:groupsVis(E,g,n),ans:g*n,hint:[`Cộng ${n} nhiều lần: ${Array(g).fill(n).join(' + ')}.`,`Đếm thêm ${n}: ${n}, ${2*n}…`],why:[`${g} nhóm, mỗi nhóm ${n}: ${Array(g).fill(n).join(' + ')} = ${g*n}.`,`(Sau này con sẽ viết gọn là ${n} × ${g} = ${g*n}.)`],ex:`${g*n}`})},'Chia kẹo đều cho các bạn, đếm theo nhóm.');
+LG.push(
+ L=>{const g=R(1,3),c=R(1,2);return NUM({prompt:`Trong sân có ${g} con gà và ${c} con chó. Tất cả có bao nhiêu cái chân?`,vis:`<div class="objs row" style="font-size:40px">${'🐔'.repeat(g)}${'🐕'.repeat(c)}</div>`,ans:g*2+c*4,hint:['Gà có 2 chân, chó có 4 chân.',`Chân gà: ${g*2}. Chân chó: ${c*4}.`],why:[`Gà: ${g} × 2 = ${g*2} chân. Chó: ${c} × 4 = ${c*4} chân.`,`${g*2} + ${c*4} = ${g*2+c*4}.`],ex:`${g*2+c*4} chân`})},
+ L=>{const k=R(1,5);return NUM({prompt:`Bố cắt một sợi dây ${k} lần (mỗi lần cắt một nhát). Bố được mấy đoạn dây?`,ans:k+1,hint:['Thử vẽ một đường thẳng rồi gạch lên đó.','Cắt 1 lần được 2 đoạn.'],why:['Mỗi nhát cắt tạo thêm 1 đoạn.',`Cắt ${k} lần được ${k} + 1 = ${k+1} đoạn.`],ex:`${k+1} đoạn`})},
+ L=>{const n=pick([3,4]);const h=n*(n-1)/2;return NUM({prompt:`Có ${n} bạn gặp nhau, mỗi bạn bắt tay mỗi bạn còn lại đúng một lần. Có tất cả bao nhiêu cái bắt tay?`,ans:h,hint:['Vẽ các bạn thành các chấm, nối mỗi cặp bằng một đường.','Đừng đếm trùng: bắt tay A–B cũng là B–A.'],why:[n===3?'Các cặp: A–B, A–C, B–C.':'Các cặp: A–B, A–C, A–D, B–C, B–D, C–D.',`Có ${h} cái bắt tay.`],ex:`${h}`})},
+ L=>{const now=R(5,8),y=R(2,4);return NUM({prompt:`${y} năm nữa An ${now+y} tuổi. Hỏi năm nay An bao nhiêu tuổi?`,ans:now,hint:['Năm nay ít hơn sau này mấy năm?',`${now+y} − ${y} = ?`],why:[`Năm nay ít hơn ${y} năm so với lúc đó.`,`${now+y} − ${y} = ${now} tuổi.`],ex:`${now} tuổi`})});
+
+/* ================= TIẾNG VIỆT nâng cao ================= */
+const KC=[['Hạt nảy mầm','Cây non lớn lên','Cây ra hoa','Hoa kết thành quả'],['Bé thức dậy','Bé đánh răng, rửa mặt','Bé ăn sáng','Bé đi học'],['Trời có mây đen','Trời đổ mưa','Mưa tạnh','Cầu vồng hiện ra'],['Mẹ mua bột','Mẹ nhào bột','Mẹ nướng bánh','Cả nhà ăn bánh'],['Gà mẹ đẻ trứng','Gà mẹ ấp trứng','Trứng nở ra gà con'],['Em tưới cây','Cây xanh tốt','Cây cho bóng mát']];
+top('kechuyen','tv','nc','Sắp xếp sự việc','1→2→3',L=>{const pool=KC.filter(k=>L===1?k.length===3:true);const k=pick(pool.length?pool:KC).slice(0,L===1?3:L===2?3:4);return ORD({prompt:'Sắp xếp các việc theo đúng thứ tự:',tiles:k,ans:[k],sep:' → ',hint:['Việc nào xảy ra đầu tiên?','Nghĩ xem việc nào phải có trước thì việc sau mới xảy ra được.'],why:['Thứ tự đúng: '+k.join(' → ')+'.'],ex:k.join(' → ')})},'Kể lại một ngày của bé theo thứ tự: sáng, trưa, chiều, tối.');
+const VK=[['khoanh tay',['khoang tay','khoăng tay']],['tuyết rơi',['tuyếc rơi','tiết rơi']],['bóng chuyền',['bóng chiền','bóng chuền']],['xoay tròn',['xoai tròn','xoay chòn']],['ngoằn ngoèo',['ngoằng ngoèo','ngằn ngoèo']],['thuyền buồm',['thiền buồm','thuyền bườm']],['hoa huệ',['hoa hụê','hoa hệ']],['quả xoài',['quả xoày','quả soài']],['luyện tập',['liện tập','luyện tậc']],['huơ tay',['hươ tay','hua tay']]];
+top('vankho','tv','nc','Vần khó (oa, uyên, oăng…)','uyê',L=>{const[c,w]=pick(VK);return MC({prompt:'Từ nào viết đúng?',ch:shuf([c,...w.slice(0,L===1?1:2)]),ans:c,sm:1,hint:['Đánh vần chậm từng tiếng.','Chú ý các vần có âm đệm o, u: oa, oe, uê, uy, uyên…'],why:[`Viết đúng là “${c}”.`],ex:c})},'Luyện đánh vần các vần khó: oanh, uyên, uyêt, oăng.');
+const CH=[['Bố em là bác sĩ.','Ai là bác sĩ?','Bố em',['bác sĩ','là']],['Chú mèo đang ngủ.','Con gì đang ngủ?','Chú mèo',['đang ngủ','ngủ']],['Bạn Lan đang đọc sách.','Bạn Lan đang làm gì?','đang đọc sách',['Bạn Lan','sách']],['Em là học sinh lớp Một.','Em là gì?','học sinh lớp Một',['Em','là']],['Đàn gà đang mổ thóc.','Đàn gà đang làm gì?','đang mổ thóc',['Đàn gà','thóc']],['Mẹ em là giáo viên.','Ai là giáo viên?','Mẹ em',['giáo viên','em']]];
+top('cauhoi','tv','nc','Trả lời câu hỏi Ai? Là gì? Làm gì?','Ai?',L=>{const[s,q,a,w]=pick(CH);return MC({prompt:q,pre:`Đọc câu: “${s}”`,ch:shuf([a,...w]),ans:a,sm:1,hint:['Tìm trong câu bộ phận trả lời đúng câu hỏi.','“Ai?”, “Con gì?” hỏi về người, con vật; “Làm gì?” hỏi về việc làm.'],why:[`Câu “${s}” → ${q} → ${a}.`],ex:a})},'Hỏi bé “Ai? Làm gì?” về các câu trong truyện.');
+DOC.push(
+ {p:'Chim cánh cụt sống ở Nam Cực, nơi rất lạnh và có nhiều băng tuyết. Chim cánh cụt không bay được nhưng bơi rất giỏi. Chúng ăn cá và đi lạch bạch trên băng.',q:[['Chim cánh cụt sống ở đâu?','Nam Cực',['sa mạc','rừng rậm','thành phố']],['Chim cánh cụt giỏi việc gì?','bơi',['bay','leo cây','đào hang']],['Chim cánh cụt ăn gì?','cá',['cỏ','hạt','lá cây']]]},
+ {p:'Tom là một bạn nhỏ sống ở nước Anh. Mỗi sáng Tom uống sữa và ăn bánh mì. Tom thích đá bóng cùng bố vào cuối tuần. Tom có một chú chó tên là Max.',q:[['Tom sống ở nước nào?','nước Anh',['nước Pháp','Việt Nam','nước Nhật']],['Tom thích làm gì cùng bố?','đá bóng',['bơi','vẽ tranh','câu cá']],['Chú chó của Tom tên là gì?','Max',['Tom','Bin','Lucky']]]},
+ {p:'Mặt Trời mọc ở đằng đông và lặn ở đằng tây. Ban ngày, Mặt Trời cho chúng ta ánh sáng và hơi ấm. Ban đêm, chúng ta nhìn thấy Mặt Trăng và các vì sao.',q:[['Mặt Trời mọc ở đâu?','đằng đông',['đằng tây','đằng nam','đằng bắc']],['Mặt Trời cho chúng ta gì?','ánh sáng và hơi ấm',['mưa và gió','tuyết','bóng tối']],['Ban đêm ta nhìn thấy gì?','Mặt Trăng và các vì sao',['cầu vồng','Mặt Trời','mây hồng']]]});
+
+/* ================= TIẾNG ANH nâng cao (Cambridge Starters → Movers) ================= */
+VOC.push(['👦','brother','anh/em trai'],['👧','sister','chị/em gái'],['👵','grandma','bà'],['👴','grandpa','ông']);
+const OPP=[['big','small'],['hot','cold'],['happy','sad'],['long','short'],['old','new'],['fast','slow'],['up','down'],['open','closed'],['day','night'],['clean','dirty']];
+top('en_opp','ta','nc','Từ trái nghĩa (opposites)','↔',L=>{const p=pick(OPP),f=Math.random()<.5,w=f?p[0]:p[1],a=f?p[1]:p[0];const others=OPP.filter(x=>x!==p).flat();return MC({prompt:`What is the opposite of "${w}"?`,pre:'Từ trái nghĩa là gì?',lang:'en-US',ch:shuf([a,...shuf(others).slice(0,L===1?2:3)]),ans:a,sayAns:`${w}, ${a}`,hint:['Opposite = nghĩa ngược lại.',`Từ cần tìm bắt đầu bằng “${a[0]}”.`],why:[`“${w}” và “${a}” có nghĩa ngược nhau.`],ex:`${w} – ${a}`})},'Chơi đố ngược bằng tiếng Anh: big – small, hot – cold.');
+const PL=[['cat','cats'],['dog','dogs'],['apple','apples'],['ball','balls'],['box','boxes'],['bus','buses'],['baby','babies'],['fish','fish'],['mouse','mice'],['sheep','sheep'],['child','children'],['foot','feet'],['tooth','teeth'],['man','men']];
+top('en_plural','ta','nc','Số nhiều (one cat → two cats)','-s',L=>{const pool=L===1?PL.slice(0,6):L===2?PL.slice(0,9):PL;const[s1,p]=pick(pool);const n=pick(['two','three','four']);const wr=[...new Set([s1+'s',s1+'es',s1,p+'s'].filter(x=>x!==p))].slice(0,L===1?1:2);return MC({prompt:`one ${s1}, ${n} ___`,pre:'Điền dạng số nhiều:',lang:'en-US',say:`one ${s1}, ${n}…`,ch:shuf([p,...wr]),ans:p,sayAns:`one ${s1}, ${n} ${p}`,hint:['Thường thêm -s. Từ tận cùng -x, -s, -ch thêm -es.','Một số từ đặc biệt: mouse → mice, child → children, sheep → sheep.'],why:[p===s1+'s'?'Thêm -s.':p===s1+'es'?'Từ tận cùng -x/-s nên thêm -es.':p===s1.slice(0,-1)+'ies'?'Đổi -y thành -ies.':'Đây là từ đặc biệt, cần nhớ.',`one ${s1} → ${n} ${p}.`],ex:`${n} ${p}`})},'Đếm đồ vật bằng tiếng Anh: one apple, two apples.');
+const BE=[['I ___ six years old.','am',['is','are']],['She ___ my sister.','is',['am','are']],['They ___ my friends.','are',['is','am']],['It ___ a big dog.','is',['are','am']],['We ___ happy.','are',['is','am']],['He ___ a doctor.','is',['am','are']],['I ___ a dog.','have',['has','is']],['She ___ a red bag.','has',['have','are']],['They ___ two cats.','have',['has','is']],['He ___ blue eyes.','has',['have','am']]];
+top('en_be','ta','nc','Ngữ pháp: am / is / are, have / has','is',L=>{const pool=L===1?BE.slice(0,6):BE;const[s,a,w]=pick(pool);return MC({prompt:s,pre:'Chọn từ đúng:',say:s.replace('___','…'),lang:'en-US',ch:shuf([a,...w]),ans:a,sayAns:s.replace('___',a),hint:['I → am. He / She / It → is. We / You / They → are.','I / We / You / They → have. He / She / It → has.'],why:[`Chủ ngữ “${s.split(' ')[0]}” đi với “${a}”.`,s.replace('___',a)],ex:s.replace('___',a)})},'Nói câu ngắn về gia đình: She is my mother. He has a ball.');
+const ENR=[{p:'This is my cat. It is black. It likes milk. It sleeps on my bed.',q:[['What colour is the cat?','black',['white','red']],['What does the cat like?','milk',['juice','cake']],['Where does the cat sleep?','on my bed',['in the box','under the table']]]},
+ {p:'My name is Ben. I am seven. I have a sister. Her name is Anna. We like ice cream.',q:[['How old is Ben?','seven',['six','eight']],['Who is Anna?','his sister',['his mother','his friend']],['What do they like?','ice cream',['rice','milk']]]},
+ {p:'Look at the park! There are three trees. A boy is flying a kite. A dog is running.',q:[['How many trees are there?','three',['two','four']],['What is the boy doing?','flying a kite',['eating','reading']],['What is the dog doing?','running',['sleeping','swimming']]]}];
+top('en_read','ta','nc','Đọc hiểu tiếng Anh','Read',L=>{const d=pick(ENR),q=d.q[Math.min(d.q.length-1,R(0,L))];return MC({prompt:q[0],vis:`<div class="psg" lang="en">${esc(d.p)}</div>`,say:d.p+' '+q[0],lang:'en-US',ch:shuf([q[1],...q[2]]),ans:q[1],sayAns:q[1],sm:1,hint:['Bấm loa để nghe lại đoạn văn.','Tìm câu trong đoạn có từ giống câu hỏi.'],why:[`Đoạn văn có câu chứa đáp án: “${q[1]}”.`],ex:q[1]})},'Đọc truyện tranh tiếng Anh ngắn cùng bé.');
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+top('en_days','ta','nc','Các ngày trong tuần','Mon',L=>{const i=R(0,6);if(L>=2&&Math.random()<.5){const j=(i+1)%7;return MC({prompt:`What day comes after ${DAYS[i]}?`,lang:'en-US',ch:otherOpts(DAYS[j],DAYS),ans:DAYS[j],sayAns:DAYS[j],sm:1,hint:['Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.','“after” = ngay sau.'],why:[`Sau ${DAYS[i]} là ${DAYS[j]}.`],ex:DAYS[j]})}
+ return MC({prompt:THU[i],pre:'Ngày này tiếng Anh là gì?',ch:otherOpts(DAYS[i],DAYS),ans:DAYS[i],sayAns:DAYS[i],sm:1,hint:['Thứ Hai là Monday, mỗi ngày tiếp theo theo thứ tự.','Chủ nhật là Sunday.'],why:[`${THU[i]} = ${DAYS[i]}.`],ex:DAYS[i]})},'Hát bài “Days of the week” mỗi sáng.');
+
+/* ================= MÔN MỚI: KHÁM PHÁ THẾ GIỚI ================= */
+/* mỗi mục: [mức, câu hỏi, đáp án, [đáp án sai], giải thích, hình (tuỳ chọn)] */
+function factTopic(id,tier,name,sym,data,tip){top(id,'kh',tier,name,sym,L=>{const pool=data.filter(d=>d[0]<=L),pp=pool.filter(d=>d[0]===L);const d=pick(pp.length&&Math.random()<.6?pp:pool);const emo=d[2].length<=2&&/\p{Extended_Pictographic}/u.test(d[2]);
+ return MC({prompt:d[1],vis:d[5]?`<div class="big">${d[5]}</div>`:'',ch:shuf([d[2],...d[3].slice(0,L===1?2:3)]),ans:d[2],emo:emo?1:0,sm:emo?0:1,hint:['Nghĩ về những điều con thấy hằng ngày.','Loại bỏ những đáp án chắc chắn sai trước.'],why:[d[4]],ex:d[2]})},tip)}
+factTopic('kh_noisong','cb','Con vật sống ở đâu?','🌍',[
+ [1,'Con vật nào sống dưới nước?','🐟',['🐄','🐓','🐈'],'Cá sống dưới nước và thở bằng mang.'],
+ [1,'Con vật nào biết bay?','🦅',['🐘','🐢','🐖'],'Đại bàng có cánh và lông vũ nên bay được.'],
+ [1,'Con bò sống ở đâu?','trên cạn',['dưới nước','trên cây','dưới đất sâu'],'Bò sống trên cạn, ăn cỏ.','🐄'],
+ [2,'Chim cánh cụt sống ở nơi nào?','Nam Cực lạnh giá',['sa mạc nóng','rừng nhiệt đới','đồng lúa'],'Chim cánh cụt sống ở Nam Cực, nơi có nhiều băng tuyết.','🐧'],
+ [2,'Lạc đà sống ở đâu?','sa mạc',['Bắc Cực','dưới biển','rừng tre'],'Lạc đà chịu được nóng và khát, sống ở sa mạc.','🐪'],
+ [2,'Con vật nào sống trên cây nhiều nhất?','🐒',['🐟','🐪','🐧'],'Khỉ leo trèo giỏi, sống trên cây.'],
+ [3,'Cá voi thở bằng gì?','phổi',['mang','da','vây'],'Cá voi là động vật có vú, thở bằng phổi nên phải ngoi lên mặt nước để thở.','🐋'],
+ [3,'Gấu trắng sống ở đâu?','Bắc Cực',['Nam Cực','sa mạc','rừng mưa'],'Gấu trắng (gấu Bắc Cực) sống ở vùng Bắc Cực.','🐻‍❄️'],
+ [3,'Ếch sống được ở đâu?','cả dưới nước và trên cạn',['chỉ dưới nước','chỉ trên cây','chỉ trong hang'],'Ếch là loài lưỡng cư: sống được cả dưới nước và trên cạn.','🐸']],'Xem phim tài liệu động vật ngắn cùng bé.');
+factTopic('kh_connon','cb','Con non và vòng đời','🐣',[
+ [1,'Con của gà gọi là gì?','gà con',['bê','nghé','cún'],'Gà mẹ ấp trứng nở ra gà con.','🐔'],
+ [1,'Con của bò gọi là gì?','bê',['nghé','gà con','nòng nọc'],'Con của bò gọi là bê.','🐄'],
+ [1,'Con của chó gọi là gì?','cún con',['mèo con','bê','nghé'],'Con của chó gọi là cún con.','🐕'],
+ [2,'Con của trâu gọi là gì?','nghé',['bê','dê con','cún'],'Con của trâu gọi là nghé.','🐃'],
+ [2,'Con vật nào nở ra từ trứng?','🐥',['🐶','🐱','🐄'],'Gà con nở ra từ trứng; chó, mèo, bò đẻ con.'],
+ [3,'Ếch con lúc mới nở gọi là gì?','nòng nọc',['sâu','kén','bê'],'Trứng ếch nở ra nòng nọc, nòng nọc lớn lên mọc chân thành ếch.','🐸'],
+ [3,'Bướm lúc còn nhỏ là con gì?','sâu',['nòng nọc','kiến','giun'],'Vòng đời của bướm: trứng → sâu → nhộng (kén) → bướm.','🦋'],
+ [3,'Cây con mọc lên từ đâu?','hạt',['lá khô','đá','cát'],'Hạt gặp nước và đất ấm sẽ nảy mầm thành cây con.','🌱']],'Cùng bé gieo hạt đậu, quan sát hạt nảy mầm mỗi ngày.');
+factTopic('kh_giacquan','cb','Năm giác quan','👂',[
+ [1,'Con dùng bộ phận nào để nghe?','tai',['mắt','mũi','lưỡi'],'Tai giúp chúng ta nghe âm thanh.'],
+ [1,'Con dùng bộ phận nào để nhìn?','mắt',['tai','tay','mũi'],'Mắt giúp chúng ta nhìn thấy mọi vật.'],
+ [1,'Ngửi mùi hoa thơm bằng gì?','mũi',['tai','mắt','chân'],'Mũi giúp chúng ta ngửi mùi.','🌸'],
+ [2,'Biết kẹo ngọt hay chua là nhờ bộ phận nào?','lưỡi',['tai','mắt','tóc'],'Lưỡi giúp chúng ta nếm vị: ngọt, chua, mặn, đắng.','🍬'],
+ [2,'Biết nước nóng hay lạnh khi chạm vào là nhờ gì?','da',['tai','mắt','răng'],'Da giúp chúng ta cảm nhận nóng, lạnh, đau, mềm, cứng.'],
+ [3,'Để bảo vệ mắt, con không nên làm gì?','nhìn thẳng vào Mặt Trời',['rửa mặt sạch','ngủ đủ giấc','đọc sách đủ ánh sáng'],'Nhìn thẳng vào Mặt Trời rất có hại cho mắt.'],
+ [3,'Có bao nhiêu giác quan?','5',['3','4','6'],'5 giác quan: nhìn, nghe, ngửi, nếm, sờ.']],'Chơi trò bịt mắt đoán đồ vật bằng tay, bằng mũi.');
+factTopic('kh_cay','nc','Cây xanh quanh em','🌳',[
+ [1,'Cây cần gì để sống?','nước và ánh sáng',['bóng tối','muối','kẹo'],'Cây cần nước, ánh sáng, không khí và đất để lớn lên.','🌱'],
+ [1,'Bộ phận nào của cây hút nước từ đất?','rễ',['lá','hoa','quả'],'Rễ nằm dưới đất, hút nước và chất dinh dưỡng nuôi cây.'],
+ [2,'Lá cây thường có màu gì?','xanh',['đen','tím','trắng'],'Lá cây có chất diệp lục màu xanh giúp cây dùng ánh sáng.','🍃'],
+ [2,'Bộ phận nào của cây phát triển thành quả?','hoa',['rễ','thân','lá'],'Hoa sau khi tàn sẽ kết thành quả, trong quả có hạt.'],
+ [3,'Cây xanh giúp con người điều gì?','làm không khí trong lành',['làm trời tối','làm nước mặn','làm đất nứt'],'Cây hấp thụ khí các-bô-níc và nhả ra khí ô-xi giúp không khí trong lành.'],
+ [3,'Vì sao cây trong phòng tối lâu ngày bị héo?','thiếu ánh sáng',['thừa nước','thừa ánh sáng','có quá nhiều lá'],'Cây cần ánh sáng để tự làm ra thức ăn; thiếu ánh sáng cây sẽ yếu và héo.']],'Cùng bé chăm một chậu cây, ghi lại cây lớn mỗi tuần.');
+factTopic('kh_thoitiet','cb','Thời tiết và các mùa','⛅',[
+ [1,'Trời mưa, con cần mang gì khi ra ngoài?','ô (dù)',['kính bơi','quạt','găng tay len'],'Ô giúp che mưa, không bị ướt.','🌧️'],
+ [1,'Hình này là thời tiết gì?','trời nắng',['trời mưa','có tuyết','có bão'],'Mặt trời chiếu sáng: trời nắng.','☀️'],
+ [2,'Mùa nào thường nóng nhất trong năm?','mùa hè',['mùa đông','mùa xuân','mùa thu'],'Mùa hè trời nóng, ngày dài hơn đêm.'],
+ [2,'Tuyết thường rơi vào mùa nào ở các nước lạnh?','mùa đông',['mùa hè','mùa thu','mùa xuân'],'Mùa đông rất lạnh, nước trong mây đông thành tuyết.','❄️'],
+ [3,'Một năm có mấy mùa (ở nhiều nước trên thế giới)?','4',['2','3','5'],'Nhiều nơi có 4 mùa: xuân, hạ (hè), thu, đông. Miền Nam Việt Nam có 2 mùa: mùa mưa và mùa khô.'],
+ [3,'Khi có sấm sét, con nên làm gì?','vào nhà trú',['đứng dưới gốc cây cao','ra sân chơi','tắm sông'],'Sấm sét nguy hiểm; vào nhà an toàn, tránh đứng dưới cây cao.','⛈️']],'Xem dự báo thời tiết cùng bé, hỏi bé nên mặc gì.');
+factTopic('kh_bautroi','nc','Bầu trời và vũ trụ','🪐',[
+ [1,'Ban ngày, trên bầu trời có gì chiếu sáng?','Mặt Trời',['Mặt Trăng','đèn điện','cầu vồng'],'Ban ngày, Mặt Trời chiếu sáng và sưởi ấm Trái Đất.'],
+ [1,'Mặt Trời mọc ở hướng nào?','hướng đông',['hướng tây','hướng nam','hướng bắc'],'Mặt Trời mọc ở hướng đông và lặn ở hướng tây.','🌅'],
+ [2,'Hành tinh chúng ta đang sống tên là gì?','Trái Đất',['Sao Hỏa','Mặt Trăng','Sao Mộc'],'Chúng ta sống trên Trái Đất, hành tinh có nước và không khí.','🌍'],
+ [2,'Trái Đất có hình gì?','hình cầu (như quả bóng)',['hình vuông','hình tam giác','hình phẳng như tờ giấy'],'Trái Đất có dạng hình cầu, giống một quả bóng rất lớn.'],
+ [3,'Mặt Trời thật ra là gì?','một ngôi sao',['một hành tinh','một mặt trăng','một đám mây'],'Mặt Trời là một ngôi sao, ở gần chúng ta nhất nên trông rất to và sáng.','☀️'],
+ [3,'Người đầu tiên đặt chân lên Mặt Trăng là ai?','Neil Armstrong',['Isaac Newton','Albert Einstein','Christopher Columbus'],'Năm 1969, phi hành gia Neil Armstrong là người đầu tiên đi trên Mặt Trăng.','🌕'],
+ [3,'Hành tinh nào được gọi là “Hành tinh đỏ”?','Sao Hỏa',['Sao Kim','Trái Đất','Sao Thổ'],'Sao Hỏa có đất đá màu đỏ nên được gọi là Hành tinh đỏ.']],'Ngắm trăng sao buổi tối, kể cho bé về các hành tinh.');
+factTopic('kh_vatlieu','nc','Đồ vật làm bằng gì?','🧱',[
+ [1,'Cái bàn gỗ được làm bằng gì?','gỗ',['nhựa','thủy tinh','vải'],'Gỗ lấy từ thân cây, dùng làm bàn ghế.','🪑'],
+ [1,'Cái áo được làm bằng gì?','vải',['đá','sắt','thủy tinh'],'Quần áo được may bằng vải.','👕'],
+ [2,'Cửa sổ trong suốt thường làm bằng gì?','kính (thủy tinh)',['gỗ','giấy','vải'],'Kính trong suốt nên ánh sáng đi qua được.','🪟'],
+ [2,'Chiếc thìa (muỗng) kim loại khi để lâu trong nồi canh nóng sẽ thế nào?','nóng lên',['lạnh đi','tan chảy','đổi màu xanh'],'Kim loại dẫn nhiệt tốt nên nóng lên nhanh.','🥄'],
+ [3,'Vật nào nổi trên mặt nước?','chiếc lá',['viên đá','chiếc đinh sắt','đồng xu'],'Chiếc lá nhẹ nên nổi; đá, sắt nặng nên chìm.','🍃'],
+ [3,'Đá lạnh để ngoài nắng sẽ biến thành gì?','nước',['đá to hơn','cát','khói đen'],'Gặp nóng, nước đá tan chảy thành nước.','🧊']],'Thí nghiệm vật nổi, vật chìm với chậu nước.');
+factTopic('kh_antoan','cb','An toàn cho em','🚦',[
+ [1,'Đèn tín hiệu màu đỏ nghĩa là gì?','dừng lại',['đi nhanh','được rẽ','chạy qua đường'],'Đèn đỏ: dừng lại. Đèn xanh: được đi. Đèn vàng: đi chậm, chuẩn bị dừng.','🚦'],
+ [1,'Khi đi xe máy cùng bố mẹ, con phải làm gì?','đội mũ bảo hiểm',['đứng trên yên','buông tay','ăn kẹo'],'Đội mũ bảo hiểm giúp bảo vệ đầu khi đi xe.','⛑️'],
+ [2,'Con nên qua đường ở đâu?','vạch kẻ cho người đi bộ',['giữa ngã tư bất kỳ','chỗ khuất','sau xe buýt'],'Qua đường ở vạch kẻ cho người đi bộ, cùng người lớn, nhìn hai bên.'],
+ [2,'Thấy ổ điện, con nên làm gì?','không chạm vào',['cắm que vào','thổi vào','đổ nước vào'],'Ổ điện rất nguy hiểm, không được chạm hay cắm vật vào.','🔌'],
+ [3,'Ở Việt Nam, khi có cháy cần gọi số nào?','114',['113','115','111'],'114 là số gọi cứu hỏa. 113: công an. 115: cấp cứu y tế.','🚒'],
+ [3,'Ở Việt Nam, cần xe cấp cứu thì gọi số nào?','115',['113','114','118'],'115 là số gọi cấp cứu y tế.','🚑'],
+ [3,'Người lạ cho kẹo và rủ đi chơi, con nên làm gì?','từ chối và báo bố mẹ, thầy cô',['đi theo ngay','nhận kẹo rồi đi','giữ bí mật'],'Không đi theo người lạ; nói ngay với bố mẹ hoặc thầy cô.']],'Dạy bé thuộc số điện thoại của bố mẹ và các số khẩn cấp.');
+factTopic('kh_thegioi','nc','Thế giới quanh em','🗺️',[
+ [1,'Thủ đô của Việt Nam là thành phố nào?','Hà Nội',['Đà Nẵng','Huế','Cần Thơ'],'Hà Nội là thủ đô của nước Việt Nam.'],
+ [1,'Chuột túi (kangaroo) là con vật nổi tiếng của nước nào?','nước Úc',['nước Anh','nước Nhật','nước Pháp'],'Chuột túi chỉ sống tự nhiên ở nước Úc.','🦘'],
+ [2,'Gấu trúc là con vật nổi tiếng của nước nào?','Trung Quốc',['nước Úc','nước Mỹ','Ai Cập'],'Gấu trúc sống trong rừng tre ở Trung Quốc.','🐼'],
+ [2,'Tháp Eiffel nằm ở nước nào?','nước Pháp',['nước Ý','nước Mỹ','nước Nga'],'Tháp Eiffel ở thủ đô Pa-ri của nước Pháp.','🗼'],
+ [2,'Kim tự tháp nổi tiếng nằm ở nước nào?','Ai Cập',['Việt Nam','nước Anh','nước Úc'],'Các kim tự tháp cổ nổi tiếng nằm ở Ai Cập, châu Phi.'],
+ [3,'Đại dương lớn nhất thế giới là đại dương nào?','Thái Bình Dương',['Đại Tây Dương','Ấn Độ Dương','Bắc Băng Dương'],'Thái Bình Dương là đại dương lớn và sâu nhất.','🌊'],
+ [3,'Châu lục lạnh nhất thế giới là châu nào?','châu Nam Cực',['châu Phi','châu Á','châu Úc'],'Châu Nam Cực phủ đầy băng, lạnh nhất thế giới.'],
+ [3,'Vịnh Hạ Long ở tỉnh nào của Việt Nam?','Quảng Ninh',['Khánh Hòa','Kiên Giang','Lâm Đồng'],'Vịnh Hạ Long ở Quảng Ninh, là Di sản thiên nhiên thế giới.']],'Xem bản đồ thế giới, chỉ cho bé vị trí Việt Nam và các nước.');
+factTopic('kh_suckhoe','cb','Cơ thể khỏe mạnh','💪',[
+ [1,'Trước khi ăn, con cần làm gì?','rửa tay bằng xà phòng',['chơi đất','xem điện thoại','chạy nhảy'],'Rửa tay bằng xà phòng giúp loại bỏ vi khuẩn gây bệnh.','🧼'],
+ [1,'Mỗi ngày nên đánh răng mấy lần?','ít nhất 2 lần',['không cần','1 lần mỗi tuần','chỉ khi đau răng'],'Đánh răng buổi sáng và trước khi đi ngủ giúp răng chắc khỏe.','🪥'],
+ [2,'Thức ăn nào tốt cho sức khỏe nhất?','rau và trái cây',['kẹo ngọt','nước ngọt có ga','khoai tây chiên'],'Rau và trái cây có nhiều vitamin giúp cơ thể khỏe mạnh.','🥦'],
+ [2,'Trẻ em nên ngủ như thế nào?','ngủ đủ giấc, đi ngủ sớm',['thức khuya xem tivi','không cần ngủ trưa bao giờ','ngủ ít để chơi'],'Trẻ cần ngủ đủ giấc (khoảng 9–12 tiếng mỗi ngày) để lớn và học tốt.','😴'],
+ [3,'Bộ phận nào bơm máu đi khắp cơ thể?','tim',['phổi','dạ dày','não'],'Tim đập liên tục để bơm máu đi nuôi cơ thể.','❤️'],
+ [3,'Khi hít thở, không khí đi vào bộ phận nào?','phổi',['tim','dạ dày','gan'],'Không khí đi qua mũi, xuống phổi để lấy ô-xi.','🫁']],'Lập bảng “thói quen tốt” mỗi ngày cho bé tự đánh dấu.');
+
+ORDER.splice(ORDER.indexOf('loinc'),0,'sodo','khoi','xucxac','nhomdeu');
+ORDER.splice(ORDER.indexOf('dochieu')+1,0,'kechuyen');ORDER.splice(ORDER.indexOf('chinhta'),0,'vankho');ORDER.splice(ORDER.indexOf('daucau'),0,'cauhoi');
+ORDER.push('en_opp','en_plural','en_be','en_days','en_read','kh_noisong','kh_connon','kh_giacquan','kh_thoitiet','kh_antoan','kh_suckhoe','kh_cay','kh_vatlieu','kh_bautroi','kh_thegioi');
+T.sort((a,b)=>{const i=ORDER.indexOf(a.id),j=ORDER.indexOf(b.id);return(i<0?999:i)-(j<0?999:j)});
+
+const SUBJ={toan:{n:'Toán',z:'🏎️ Toán – Đường đua Số',c:'var(--tom)'},tv:{n:'Tiếng Việt',z:'🌳 Tiếng Việt – Rừng Chữ',c:'var(--tea)'},ta:{n:'Tiếng Anh',z:'🏙️ Tiếng Anh – Phố ABC',c:'var(--blu)'},kh:{n:'Khám phá',z:'🔭 Khám phá thế giới',c:'#7b2cbf'}};
 const TIER={cb:'Đường đua cơ bản',nc:'Đường đua tư duy',mr:'Đường đua lớp 2'};
 const tById=id=>T.find(t=>t.id===id);
 
@@ -634,7 +783,7 @@ function sayParts(q){const P=[];const en=q.lang==='en-US';
  const psg=(q.vis||'').match(/<div class="psg">([\s\S]*?)<\/div>/);if(psg)P.push([toSay(psg[1]),'vi-VN']);
  if(q.listen){P.push([q.listenMsg||'Con hãy nghe và chọn hình đúng.','vi-VN']);P.push([q.say,'en-US']);P.push([q.say,'en-US']);return P}
  if(q.pre)P.push([toSay(q.pre),'vi-VN']);
- if(en){if(!/^[\x00-\x7F]*$/.test(q.prompt.replace('_','')))P.push([toSay(q.prompt),'vi-VN']);else if(q.prompt.indexOf('_')<0&&q.prompt!==q.say)P.push([q.prompt,'en-US']);if(q.say)P.push([q.say,'en-US'])}
+ if(en){if(!/^[\x00-\x7F]*$/.test(q.prompt.replace('_','')))P.push([toSay(q.prompt),'vi-VN']);else if(q.prompt.indexOf('_')<0&&!(q.say||'').includes(q.prompt))P.push([q.prompt,'en-US']);if(q.say)P.push([q.say,'en-US'])}
  else{P.push([toSay(q.prompt),'vi-VN']);if(q.say&&!q.prompt.includes(q.say))P.push([q.say,'vi-VN'])}
  if(q.eq)P.push([toSay(q.eq),'vi-VN']);if(q.eq2)P.push([q.eq2.map(toSay).join('. '),'vi-VN']);
  if(q.type==='ord'&&q.lang!=='en-US'&&q.sep===' ')P.push(['Các từ là: '+Q.tiles.join(', '),'vi-VN']);
@@ -731,7 +880,9 @@ ${['vi','en'].map(p=>{const L_=voices.filter(v=>v.lang.toLowerCase().replace('_'
 <li><b>Common Core lớp 1</b> (Mỹ) – cộng trừ trong phạm vi 20, tia số, biểu đồ tranh, một nửa / một phần tư, giờ rưỡi.</li>
 <li><b>Singapore Math</b> – cặp số tạo thành 10, tính nhẩm “làm tròn 10”.</li>
 <li><b>Cambridge Pre A1 Starters</b> – từ vựng theo chủ đề: con vật, đồ ăn, quần áo, cơ thể, nhà cửa, đồ chơi, thiên nhiên.</li>
-<li><b>Danh sách Dolch</b> – từ tiếng Anh hay gặp nhất (sight words).</li></ul></section>
+<li><b>Danh sách Dolch</b> – từ tiếng Anh hay gặp nhất (sight words).</li>
+<li><b>Khoa học lớp 1 (Mỹ – NGSS, Anh – National Curriculum)</b> và <b>Tự nhiên – Xã hội lớp 1</b>: con vật, cây, giác quan, thời tiết, vật liệu, bầu trời, an toàn, sức khỏe.</li>
+<li><b>Dạng đề thi quốc tế</b> (Math Kangaroo, Singapore): sơ đồ đoạn thẳng, khối lập phương, xúc xắc, bài toán logic.</li></ul></section>
 </div></main>`;
  const kn=$('#kn');if(kn)kn.addEventListener('change',e=>{const v=e.target.value.trim();if(v){k.name=v;save();rPar()}})}
 
